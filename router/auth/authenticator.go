@@ -36,7 +36,7 @@ type Authenticator interface {
 	// The tracking cookie can be used to tell if a client was previously
 	// connected to the router, and look up information about that client, such
 	// as whether it was successfully authenticated.
-	Authenticate(sid wamp.ID, details wamp.Dict, client wamp.Peer) (*wamp.Welcome, error)
+	Authenticate(sid wamp.ID, hello *wamp.Hello, client wamp.Peer) (*wamp.Welcome, error)
 
 	// AuthMethod returns a string describing the authentication method.
 	AuthMethod() string

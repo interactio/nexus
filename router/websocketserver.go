@@ -6,8 +6,6 @@ import (
 	"encoding/base64"
 	"errors"
 	"fmt"
-	"io"
-	"net"
 	"net/http"
 	"net/url"
 	"path/filepath"
@@ -235,20 +233,13 @@ func (s *WebsocketServer) AllowOrigins(origins []string) error {
 
 // ListenAndServe listens on the specified TCP address and starts a goroutine
 // that accepts new client connections until the returned io.closer is closed.
-func (s *WebsocketServer) ListenAndServe(address string) (io.Closer, error) {
-	// Call Listen separate from Serve to check for error listening.
-	l, err := net.Listen("tcp", address)
-	if err != nil {
-		return nil, err
-	}
-
+func (s *WebsocketServer) ListenAndServe(address string) error {
 	// Run service on configured port.
 	server := &http.Server{
 		Handler: s,
-		Addr:    l.Addr().String(),
+		Addr:    address,
 	}
-	go server.Serve(l)
-	return l, nil
+	return server.ListenAndServe()
 }
 
 // ListenAndServeTLS listens on the specified TCP address and starts a
@@ -256,7 +247,7 @@ func (s *WebsocketServer) ListenAndServe(address string) (io.Closer, error) {
 // io.closer is closed.  If tls.Config does not already contain a certificate,
 // then certFile and keyFile, if specified, are used to load an X509
 // certificate.
-func (s *WebsocketServer) ListenAndServeTLS(address string, tlscfg *tls.Config, certFile, keyFile string) (io.Closer, error) { //nolint:lll
+func (s *WebsocketServer) ListenAndServeTLS(address string, tlscfg *tls.Config, certFile, keyFile string) error { //nolint:lll
 	// Load certificate here, instead of in ServeTLS, to check for error before
 	// serving.
 	var hasCert bool
@@ -269,25 +260,18 @@ func (s *WebsocketServer) ListenAndServeTLS(address string, tlscfg *tls.Config, 
 	if !hasCert || certFile != "" || keyFile != "" {
 		cert, err := tls.LoadX509KeyPair(certFile, keyFile)
 		if err != nil {
-			return nil, fmt.Errorf("error loading X509 key pair: %w", err)
+			return fmt.Errorf("error loading X509 key pair: %w", err)
 		}
 		tlscfg.Certificates = append(tlscfg.Certificates, cert)
-	}
-
-	// Call Listen separate from Serve to check for error listening.
-	l, err := net.Listen("tcp", address)
-	if err != nil {
-		return nil, err
 	}
 
 	// Run service on configured port.
 	server := &http.Server{
 		Handler:   s,
-		Addr:      l.Addr().String(),
+		Addr:      address,
 		TLSConfig: tlscfg,
 	}
-	go server.ServeTLS(l, "", "")
-	return l, nil
+	return server.ListenAndServeTLS("", "")
 }
 
 // ServeHTTP handles HTTP connections.

@@ -17,7 +17,10 @@ func TestAnonAuth(t *testing.T) {
 	details := wamp.Dict{
 		"authid":      "someone",
 		"authmethods": []string{"anonymous"}}
-	welcome, err := anonAuth.Authenticate(wamp.ID(101), details, nil)
+	hello := &wamp.Hello{
+		Details: details,
+	}
+	welcome, err := anonAuth.Authenticate(wamp.ID(101), hello, nil)
 	require.NoError(t, err)
 
 	require.NotNil(t, welcome, "received nil welcome msg")

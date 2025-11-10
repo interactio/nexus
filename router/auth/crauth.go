@@ -31,8 +31,8 @@ func NewCRAuthenticator(keyStore KeyStore, timeout time.Duration) *CRAuthenticat
 
 func (cr *CRAuthenticator) AuthMethod() string { return "wampcra" }
 
-func (cr *CRAuthenticator) Authenticate(sid wamp.ID, details wamp.Dict, client wamp.Peer) (*wamp.Welcome, error) {
-	authid, _ := wamp.AsString(details["authid"])
+func (cr *CRAuthenticator) Authenticate(sid wamp.ID, hello *wamp.Hello, client wamp.Peer) (*wamp.Welcome, error) {
+	authid, _ := wamp.AsString(hello.Details["authid"])
 	if authid == "" {
 		return nil, errors.New("missing authid")
 	}
@@ -45,7 +45,7 @@ func (cr *CRAuthenticator) Authenticate(sid wamp.ID, details wamp.Dict, client w
 
 	ks, ok := cr.keyStore.(BypassKeyStore)
 	if ok {
-		if ks.AlreadyAuth(authid, details) {
+		if ks.AlreadyAuth(authid, hello.Details) {
 			// Create welcome details containing auth info.
 			welcome := &wamp.Welcome{
 				Details: wamp.Dict{
@@ -55,7 +55,7 @@ func (cr *CRAuthenticator) Authenticate(sid wamp.ID, details wamp.Dict, client w
 					"authprovider": cr.keyStore.Provider(),
 				},
 			}
-			if err = ks.OnWelcome(authid, welcome, details); err != nil {
+			if err = ks.OnWelcome(authid, welcome, hello.Details); err != nil {
 				return nil, err
 			}
 			return welcome, nil
@@ -128,7 +128,7 @@ func (cr *CRAuthenticator) Authenticate(sid wamp.ID, details wamp.Dict, client w
 	if ks != nil {
 		// Tell the keystore that the client was authenticated, and provide the
 		// transport details if available.
-		if err = ks.OnWelcome(authid, welcome, details); err != nil {
+		if err = ks.OnWelcome(authid, welcome, hello.Details); err != nil {
 			return nil, err
 		}
 	}
