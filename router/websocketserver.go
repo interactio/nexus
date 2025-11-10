@@ -276,6 +276,11 @@ func (s *WebsocketServer) ListenAndServeTLS(address string, tlscfg *tls.Config, 
 
 // ServeHTTP handles HTTP connections.
 func (s *WebsocketServer) ServeHTTP(w http.ResponseWriter, r *http.Request) {
+	if r.RequestURI == "/healthz" {
+		w.WriteHeader(http.StatusOK)
+		return
+	}
+
 	var authDict wamp.Dict
 	var nextCookie *http.Cookie
 
