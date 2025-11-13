@@ -34,11 +34,11 @@ func NewTicketAuthenticator(keyStore KeyStore, timeout time.Duration) *TicketAut
 
 func (t *TicketAuthenticator) AuthMethod() string { return "ticket" }
 
-func (t *TicketAuthenticator) Authenticate(sid wamp.ID, details wamp.Dict, client wamp.Peer) (*wamp.Welcome, error) {
+func (t *TicketAuthenticator) Authenticate(sid wamp.ID, hello *wamp.Hello, client wamp.Peer) (*wamp.Welcome, error) {
 	// The HELLO.Details.authid|string is the authentication ID (e.g. username)
 	// the client wishes to authenticate as. For Ticket-based authentication,
 	// this MUST be provided.
-	authID, _ := wamp.AsString(details["authid"])
+	authID, _ := wamp.AsString(hello.Details["authid"])
 	if authID == "" {
 		return nil, errors.New("missing authid")
 	}
@@ -50,7 +50,7 @@ func (t *TicketAuthenticator) Authenticate(sid wamp.ID, details wamp.Dict, clien
 
 	ks, ok := t.keyStore.(BypassKeyStore)
 	if ok {
-		if ks.AlreadyAuth(authID, details) {
+		if ks.AlreadyAuth(authID, hello.Details) {
 			// Create welcome details containing auth info.
 			welcome := &wamp.Welcome{
 				Details: wamp.Dict{
@@ -60,7 +60,7 @@ func (t *TicketAuthenticator) Authenticate(sid wamp.ID, details wamp.Dict, clien
 					"authprovider": t.keyStore.Provider(),
 				},
 			}
-			if err = ks.OnWelcome(authID, welcome, details); err != nil {
+			if err = ks.OnWelcome(authID, welcome, hello.Details); err != nil {
 				return nil, err
 			}
 			return welcome, nil
@@ -117,7 +117,7 @@ func (t *TicketAuthenticator) Authenticate(sid wamp.ID, details wamp.Dict, clien
 	if ks != nil {
 		// Tell the keystore that the client was authenticated, and provide the
 		// transport details if available.
-		if err = ks.OnWelcome(authID, welcome, details); err != nil {
+		if err = ks.OnWelcome(authID, welcome, hello.Details); err != nil {
 			return nil, err
 		}
 	}

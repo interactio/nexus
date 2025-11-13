@@ -592,15 +592,15 @@ func (r *realm) authzMessage(sess *wamp.Session, msg wamp.Message) bool {
 
 // authClient authenticates the client according to the authmethods in the
 // HELLO message details and the authenticators available for this realm.
-func (r *realm) authClient(sid wamp.ID, client wamp.Peer, details wamp.Dict) (*wamp.Welcome, error) {
+func (r *realm) authClient(sid wamp.ID, client wamp.Peer, hello *wamp.Hello) (*wamp.Welcome, error) {
 	// If the client is local, then no authentication is required.
 	if client.IsLocal() && !r.localAuth {
 		// Create welcome details for local client.
-		authid, _ := wamp.AsString(details["authid"])
+		authid, _ := wamp.AsString(hello.Details["authid"])
 		if authid == "" {
 			authid = strconv.FormatInt(int64(wamp.GlobalID()), 16)
 		}
-		details = wamp.Dict{
+		details := wamp.Dict{
 			"authid":       authid,
 			"authrole":     "trusted",
 			"authmethod":   "local",
@@ -615,7 +615,7 @@ func (r *realm) authClient(sid wamp.ID, client wamp.Peer, details wamp.Dict) (*w
 
 	// The default authentication method is "WAMP-Anonymous" if client does not
 	// specify otherwise.
-	_authmethods, _ := wamp.AsList(details["authmethods"])
+	_authmethods, _ := wamp.AsList(hello.Details["authmethods"])
 	if len(_authmethods) == 0 {
 		_authmethods = append(_authmethods, "anonymous")
 	}
@@ -642,7 +642,7 @@ func (r *realm) authClient(sid wamp.ID, client wamp.Peer, details wamp.Dict) (*w
 	}
 
 	// Return welcome message or error.
-	welcome, err := authr.Authenticate(sid, details, client)
+	welcome, err := authr.Authenticate(sid, hello, client)
 	if err != nil {
 		return nil, err
 	}
@@ -1316,5 +1316,12 @@ func (r *realm) modifySessionDetails(sess *wamp.Session, delta wamp.Dict) {
 			r.log.Println("Updated", k, "in session details")
 		}
 		sess.Details[k] = v
+	}
+
+	output := r.cleanSessionDetails(sess.Details)
+	r.metaPeer.Send() <- &wamp.Publish{
+		Request:   wamp.GlobalID(),
+		Topic:     wamp.MetaEventSessionOnModify,
+		Arguments: wamp.List{output},
 	}
 }

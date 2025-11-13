@@ -32,7 +32,7 @@ func (a *AnonymousAuth) AuthMethod() string {
 
 // Authenticate an anonymous client.  This always succeeds, and provides the
 // authmethod and authrole for the WELCOME message.
-func (a *AnonymousAuth) Authenticate(sid wamp.ID, details wamp.Dict, client wamp.Peer) (*wamp.Welcome, error) {
+func (a *AnonymousAuth) Authenticate(sid wamp.ID, hello *wamp.Hello, client wamp.Peer) (*wamp.Welcome, error) {
 	// Create welcome details containing auth info.
 	return &wamp.Welcome{
 		Details: wamp.Dict{

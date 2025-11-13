@@ -248,7 +248,7 @@ func (r *router) AttachClient(client wamp.Peer, transportDetails wamp.Dict) erro
 	// message or an error.
 	//
 	// Authentication may take some time.
-	welcome, err := realm.authClient(sid, client, hello.Details)
+	welcome, err := realm.authClient(sid, client, hello)
 	if err != nil {
 		sendAbort(wamp.ErrAuthenticationFailed, err)
 		return errors.New("authentication error: " + err.Error())

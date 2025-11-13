@@ -127,13 +127,19 @@ func TestTicketAuth(t *testing.T) {
 
 	// Test with missing authid
 	details := wamp.Dict{}
-	welcome, err := ticketAuth.Authenticate(sid, details, rp)
+	hello := &wamp.Hello{
+		Details: details,
+	}
+	welcome, err := ticketAuth.Authenticate(sid, hello, rp)
 	require.Error(t, err, "expected error with missing authid")
 	require.Nil(t, welcome)
 
 	// Test with unknown authid.
 	details["authid"] = "unknown"
-	_, err = ticketAuth.Authenticate(sid, details, rp)
+	hello = &wamp.Hello{
+		Details: details,
+	}
+	_, err = ticketAuth.Authenticate(sid, hello, rp)
 	require.Error(t, err, "expected error from unknown authid")
 
 	// Test with known authid.
@@ -142,8 +148,10 @@ func TestTicketAuth(t *testing.T) {
 	nextCookie := &http.Cookie{Name: "nexus-wamp-cookie", Value: "a1b2c3"}
 	authDict := wamp.Dict{"nextcookie": nextCookie}
 	details["transport"] = wamp.Dict{"auth": authDict}
-
-	welcome, err = ticketAuth.Authenticate(sid, details, rp)
+	hello = &wamp.Hello{
+		Details: details,
+	}
+	welcome, err = ticketAuth.Authenticate(sid, hello, rp)
 	require.NoError(t, err, "challenge failed")
 	require.NotNil(t, welcome, "received nil welcome msg")
 	require.Equal(t, wamp.WELCOME, welcome.MessageType())
@@ -157,14 +165,17 @@ func TestTicketAuth(t *testing.T) {
 
 	// Test with bad ticket.
 	details["authid"] = "jdoe"
-	welcome, err = ticketAuth.Authenticate(sid, details, rp)
+	hello = &wamp.Hello{
+		Details: details,
+	}
+	welcome, err = ticketAuth.Authenticate(sid, hello, rp)
 	require.Error(t, err, "expected error with bad ticket")
 
 	// Supply the previous tracking cookie in transport.auth.  This will
 	// identify the previously authenticated client.
 	authDict["cookie"] = &http.Cookie{Name: "nexus-wamp-cookie", Value: "a1b2c3"}
 	authDict["nextcookie"] = &http.Cookie{Name: "nexus-wamp-cookie", Value: "xyz123"}
-	welcome, err = ticketAuth.Authenticate(sid, details, rp)
+	welcome, err = ticketAuth.Authenticate(sid, hello, rp)
 	// Event though ticket is bad, cookie from previous good session should
 	// authenticate client.
 	require.NoError(t, err, "challenge failed")
@@ -184,21 +195,30 @@ func TestCRAuth(t *testing.T) {
 
 	// Test with missing authid
 	details := wamp.Dict{}
-	_, err := crAuth.Authenticate(sid, details, rp)
+	hello := &wamp.Hello{
+		Details: details,
+	}
+	_, err := crAuth.Authenticate(sid, hello, rp)
 	require.Error(t, err, "expected error with missing authid")
 
 	// Test with unknown authid.
 	details["authid"] = "unknown"
-	_, err = crAuth.Authenticate(sid, details, rp)
+	hello = &wamp.Hello{
+		Details: details,
+	}
+	_, err = crAuth.Authenticate(sid, hello, rp)
 	require.Error(t, err, "expected error from unknown authid")
 
 	// Test with known authid.
 	details["authid"] = "jdoe"
+	hello = &wamp.Hello{
+		Details: details,
+	}
 	nextCookie := &http.Cookie{Name: "nexus-wamp-cookie", Value: "a1b2c3"}
 	authDict := wamp.Dict{"nextcookie": nextCookie}
 	details["transport"] = wamp.Dict{"auth": authDict}
 
-	welcome, err := crAuth.Authenticate(sid, details, rp)
+	welcome, err := crAuth.Authenticate(sid, hello, rp)
 	require.NoError(t, err, "challenge failed")
 	require.NotNil(t, welcome, "received nil welcome msg")
 	require.Equal(t, wamp.WELCOME, welcome.MessageType(), "expected WELCOME message")
@@ -211,11 +231,14 @@ func TestCRAuth(t *testing.T) {
 
 	// Test with bad ticket.
 	details["authid"] = "jdoe"
-	welcome, err = crAuth.Authenticate(sid, details, rp)
+	hello = &wamp.Hello{
+		Details: details,
+	}
+	welcome, err = crAuth.Authenticate(sid, hello, rp)
 	require.Error(t, err, "expected error with bad key")
 
 	authDict["cookie"] = &http.Cookie{Name: "nexus-wamp-cookie", Value: "a1b2c3"}
 	authDict["nextcookie"] = &http.Cookie{Name: "nexus-wamp-cookie", Value: "xyz123"}
-	welcome, err = crAuth.Authenticate(sid, details, rp)
+	welcome, err = crAuth.Authenticate(sid, hello, rp)
 	require.NoError(t, err, "challenge failed")
 }

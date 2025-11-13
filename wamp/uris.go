@@ -118,6 +118,7 @@ const (
 	// Fired when a session leaves a realm on the router or is disconnected.
 	MetaEventSessionOnLeave = URI("wamp.session.on_leave")
 
+	MetaEventSessionOnModify = URI("wamp.session.on_modify")
 	// -- Session Meta Procedures --
 
 	// Obtains the number of sessions currently attached to the realm.
